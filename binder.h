@@ -1,0 +1,123 @@
+#ifndef BINDER_H
+#define BINDER_H
+
+namespace cxx {
+
+    /*
+      Założenia o K i V:
+      Typ klucza (zakładki) K ma semantykę wartości, czyli dostępne są dla niego:
+        - bezparametrowy konstruktor domyślny
+        - konstruktor kopiujący
+        - konstruktor przenoszący
+        - operatory przypisania
+        - destruktor. 
+      Na typie K zdefiniowany jest porządek liniowy 
+      i można na obiektach tego typu wykonywać wszelkie porównania. 
+      
+      O typie V (treści notatki) można jedynie założyć, 
+      że ma publiczny konstruktor kopiujący i publiczny destruktor.
+    */
+    template <typename K, typename V> 
+    class binder
+    {
+    public:
+        /*
+          Konstruktory: 
+            - bezparametrowy tworzący pusty skoroszyt
+            - kopiujący i przenoszący. 
+          Złożoność O(1)
+        */
+        binder();
+        binder(binder const &);
+        binder(binder &&);
+
+        /*
+          Operator przypisania, który przyjmuje argument przez wartość. 
+          Złożoność O(1) plus czas niszczenia nadpisywanego obiektu.
+        */
+        binder & operator=(binder);
+        /*
+          Metoda insert_front wstawia na początek skoroszytu notatkę z podaną zakładką. 
+          Aby zachować unikalność zakładek, nie można wstawić nowej notatki 
+          z zakładką używaną aktualnie w skoroszycie – 
+          w takiej sytuacji metoda podnosi wyjątek std::invalid_argument. 
+          Złożoność O(logn).
+        */
+        void insert_front(K const &k, V const &v);
+        /*
+          Metoda insert_after pozwala umieścić notatkę z podaną zakładką k bezpośrednio 
+          za notatką z zakładką prev_k. Metoda działa podobnie jak insert_front, 
+          jednak podnosi wyjątek std::invalid_argument również w sytuacji, 
+          gdy zakładki prev_k nie można znaleźć w skoroszycie. Złożoność O(logn).
+        */
+        void insert_after(K const &prev_k, K const &k, V const &v);
+        /*
+          Bezparametrowa metoda remove usuwa pierwszą notatkę ze skoroszytu. 
+          Jeśli skoroszyt jest pusty, to podnosi wyjątek std::invalid_argument. Złożoność O(logn).
+        */
+        void remove();
+        /*
+          Jednoparametrowa metoda remove usuwa ze skoroszytu notatkę z podaną zakładką. 
+          Jeśli takiej notatki nie ma w skoroszycie, to podnosi wyjątek std::invalid_argument. 
+          Złożoność O(logn).
+        */
+        void remove(K const &);
+        /*
+          Jednoparametrowe metody read zwracają referencję do notatki, oznaczonej podaną zakładką.
+          W wersji nie-const zwrócona referencja powinna umożliwiać modyfikowanie notatki. 
+          Operacja modyfikująca skoroszyt może unieważnić zwróconą referencję. 
+          Jeśli notatki z podaną zakładką nie ma w skoroszycie, metoda podnosi wyjątek std::invalid_argument. 
+          Złożoność O(logn).
+        */
+        V & read(K const &);
+        V const & read(K const &) const;
+        /*
+          Metoda size zwraca liczbę notatek w skoroszycie. Złożoność O(1).
+        */
+        size_t size() const;
+        /*
+          Metoda clear opróżnia skoroszyt (przygotowując go na następny semestr), 
+          czyli usuwa z niego wszystkie notatki. Złożoność O(n).
+        */
+        void clear();
+        /*
+          Dodatkowo, aby umożliwić szybkie przeczytanie wszystkich notatek (na przykład w ramach powtarzania przed egzaminem), 
+          skoroszyt powinien umożliwić efektywne przekartkowanie go, to znaczy udostępnić Iterator const_iterator 
+          i metody cbegin, cend, oraz działające na iteratorze:
+                - operatory przypisania (=)
+                - porównania (== i !=)
+                - inkrementacji (zarówno prefiksowy, jak i postfiksowy operator ++)
+                - dostępu do wartości (* i ->) pozwalające przeglądać notatki w kolejności ich występowania w skoroszycie. 
+            
+            Jeśli nie nastąpiło skopiowanie skoroszytu, iterator pozostaje ważny. 
+            
+            Iterator musi spełniać koncept std::forward_iterator. Wszelkie operacje w czasie O(1). 
+            
+            Iterator służy jedynie do przeglądania notatek i za jego pomocą nie można modyfikować skoroszytu, 
+            więc zachowuje się jak const_iterator z biblioteki standardowej.
+
+            Kończąc uzgadnianie spójnego formatu skoroszytów, 
+            studenci uznali, że nie musi on udostępniać innych metod niż wyżej wymienione 
+            (jak na przykład wyszukiwanie zakładek niepodnoszące wyjątków – 
+            najwyżej kolega bez wiedzy o nich będzie miał utrudniony dostęp 
+            do szybkiego przeszukiwania tworzonego w trudzie skoroszytu). 
+            Waszym zadaniem jest pomóc tej grupie studentów poprzez stworzenie 
+            implementacji skoroszytów spełniającej wszystkie wymienione cechy.
+        */
+
+       /*
+        Tam gdzie jest to możliwe i uzasadnione, należy opatrzyć metody kwalifikatorami const i noexcept.
+
+        Obiekt klasy binder powinien przechowywać tylko po jednej kopii wstawionych zakładek i notatek.
+
+        Klasa binder powinna być przezroczysta na wyjątki, czyli powinna przepuszczać wszelkie wyjątki 
+        zgłaszane przez wywoływane przez nią funkcje i przez operacje na jej składowych, 
+        a obserwowalny stan obiektu nie powinien się zmieniać. 
+        W szczególności operacje modyfikujące zakończone niepowodzeniem nie mogą unieważniać iteratorów.
+
+       */
+    private:
+    };
+}
+
+#endif // BINDER_H
