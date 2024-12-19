@@ -59,8 +59,8 @@ namespace cxx {
 
 			check_copy();
 
-			(*notes).push_front({k, v});
-			(*note_finder)[k] = (*notes).begin();
+			notes->push_front({k, v});
+			(*note_finder)[k] = notes->begin();
 		}
         /*
         Metoda insert_after pozwala umieścić notatkę z podaną zakładką k bezpośrednio 
@@ -78,7 +78,7 @@ namespace cxx {
 			check_copy();
 			
 			auto it = (*note_finder)[prev_k];
-			(*note_finder)[k] = (*notes).insert(++it, {k, v});
+			(*note_finder)[k] = notes->insert(++it, {k, v});
 		}
         /*
         Bezparametrowa metoda remove usuwa pierwszą notatkę ze skoroszytu. 
@@ -90,8 +90,8 @@ namespace cxx {
 
 			check_copy();
 
-			(*note_finder).erase((*(*notes).begin()).first);
-			(*notes).pop_front();
+			note_finder->erase(notes->begin()->first);
+			notes->pop_front();
 		}
         /*
         Jednoparametrowa metoda remove usuwa ze skoroszytu notatkę z podaną zakładką. 
@@ -104,8 +104,8 @@ namespace cxx {
 
 			check_copy();
 			
-			(*notes).erase((*note_finder)[k]);
-			(*note_finder).erase(k);
+			notes->erase((*note_finder)[k]);
+			note_finder->erase(k);
 		}
         /*
         Jednoparametrowe metody read zwracają referencję do notatki, oznaczonej podaną zakładką.
@@ -118,13 +118,15 @@ namespace cxx {
 			if (!note_finder->contains(k))
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
-			return (*(*note_finder)[k]).second; // TODO: doest this return reference?
+			check_copy(); // TODO: tutaj wsm moze byc niepotrzebne.
+
+			return (*note_finder)[k]->second; // TODO: doest this return reference?
 		}
         V const & read(K const &k) const {
 			if (!note_finder->contains(k))
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
-			return (*(*note_finder)[k]).second; // TODO: doest this return reference?
+			return (*note_finder)[k]->second; // TODO: doest this return reference?
 		}
         /*
         Metoda size zwraca liczbę notatek w skoroszycie. Złożoność O(1).
@@ -197,7 +199,7 @@ namespace cxx {
 			notes = std::make_shared<list>(*notes);
 
 			note_finder = std::make_shared<finder>(*note_finder);
-			for (typename list::iterator note = (*notes).begin(); note != (*notes).end(); ++note)
+			for (auto note = notes->begin(); note != notes->end(); ++note)
 				(*note_finder)[(*note).first] = note;
 		}
     };
