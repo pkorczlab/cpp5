@@ -63,19 +63,37 @@ namespace cxx {
         gdy zakładki prev_k nie można znaleźć w skoroszycie. Złożoność O(logn).
         */
         void insert_after(K const &prev_k, K const &k, V const &v) {
+			if ((*note_finder).contains(prev_k))
+				throw std::invalid_argument("Binder doesn't have a note with key prev_k.");
+
+			if ((*note_finder).contains(k))
+				throw std::invalid_argument("Binder already has a note with key k.");
 			
+			auto it = (*note_finder)[prev_k];
+			(*note_finder)[k] = (*notes).insert(++it, {k, v});
 		}
         /*
         Bezparametrowa metoda remove usuwa pierwszą notatkę ze skoroszytu. 
         Jeśli skoroszyt jest pusty, to podnosi wyjątek std::invalid_argument. Złożoność O(logn).
         */
-        void remove();
+        void remove() {
+			if((*notes).empty())
+				throw std::invalid_argument("Binder is empty!");
+			(*note_finder).remove((*(*notes).begin()).first);
+			(*notes).pop_front();
+		}
         /*
         Jednoparametrowa metoda remove usuwa ze skoroszytu notatkę z podaną zakładką. 
         Jeśli takiej notatki nie ma w skoroszycie, to podnosi wyjątek std::invalid_argument. 
         Złożoność O(logn).
         */
-        void remove(K const &);
+        void remove(K const &k) {
+			if ((*note_finder).contains(k))
+				throw std::invalid_argument("Binder doesn't have a note with key k.");
+			
+			(*notes).remove((*note_finder)[k]);
+			(*note_finder).remove(k);
+		}
         /*
         Jednoparametrowe metody read zwracają referencję do notatki, oznaczonej podaną zakładką.
         W wersji nie-const zwrócona referencja powinna umożliwiać modyfikowanie notatki. 
