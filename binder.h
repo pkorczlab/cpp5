@@ -101,17 +101,35 @@ namespace cxx {
         Jeśli notatki z podaną zakładką nie ma w skoroszycie, metoda podnosi wyjątek std::invalid_argument. 
         Złożoność O(logn).
         */
-        V & read(K const &);
-        V const & read(K const &) const;
+        V & read(K const &k) {
+			if ((*note_finder).contains(k))
+				throw std::invalid_argument("Binder doesn't have a note with key k.");
+
+			return (*(*note_finder)[k]).second; // TODO: doest this return reference?
+		}
+        V const & read(K const &k) const {
+			if ((*note_finder).contains(k))
+				throw std::invalid_argument("Binder doesn't have a note with key k.");
+
+			return (*(*note_finder)[k]).second; // TODO: doest this return reference?
+		}
         /*
         Metoda size zwraca liczbę notatek w skoroszycie. Złożoność O(1).
         */
-        size_t size() const;
+        size_t size() const {
+			return (*notes).size(); // TODO: powinno działać w O(1) w c++ 20. 
+		}
         /*
     	Metoda clear opróżnia skoroszyt (przygotowując go na następny semestr), 
         czyli usuwa z niego wszystkie notatki. Złożoność O(n).
         */
-        void clear();
+        void clear() {
+			notes = std::make_shared<list>();
+			note_finder = std::make_shared<finder>();
+		}
+
+		// TODO: Wykaż się Korczu!
+
         /*
         Dodatkowo, aby umożliwić szybkie przeczytanie wszystkich notatek (na przykład w ramach powtarzania przed egzaminem), 
         skoroszyt powinien umożliwić efektywne przekartkowanie go, to znaczy udostępnić Iterator const_iterator 
