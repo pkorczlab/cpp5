@@ -31,7 +31,10 @@ namespace cxx {
             - kopiujący i przenoszący. 
         Złożoność O(1)
         */
-        binder() = default;
+        binder() {
+			notes = std::make_shared<list>();
+			note_finder = std::make_shared<finder>();
+		}
         binder(binder const &) = default;
         binder(binder &&) = default;
 
@@ -39,7 +42,10 @@ namespace cxx {
         Operator przypisania, który przyjmuje argument przez wartość. 
         Złożoność O(1) plus czas niszczenia nadpisywanego obiektu.
         */
-        binder &operator=(binder) = default;
+        binder &operator=(binder that) {
+			notes = that.notes;
+			note_finder = that.note_finder;
+		}
         /*
         Metoda insert_front wstawia na początek skoroszytu notatkę z podaną zakładką. 
         Aby zachować unikalność zakładek, nie można wstawić nowej notatki 
@@ -48,7 +54,7 @@ namespace cxx {
         Złożoność O(logn).
         */
         void insert_front(K const &k, V const &v) {
-			if ((*note_finder).contains(k))
+			if (note_finder->contains(k))
 				throw std::invalid_argument("Binder already has a note with key k.");
 
 			check_copy();
@@ -63,11 +69,13 @@ namespace cxx {
         gdy zakładki prev_k nie można znaleźć w skoroszycie. Złożoność O(logn).
         */
         void insert_after(K const &prev_k, K const &k, V const &v) {
-			if ((*note_finder).contains(prev_k))
+			if (!note_finder->contains(prev_k))
 				throw std::invalid_argument("Binder doesn't have a note with key prev_k.");
 
 			if ((*note_finder).contains(k))
 				throw std::invalid_argument("Binder already has a note with key k.");
+
+			check_copy();
 			
 			auto it = (*note_finder)[prev_k];
 			(*note_finder)[k] = (*notes).insert(++it, {k, v});
@@ -77,9 +85,12 @@ namespace cxx {
         Jeśli skoroszyt jest pusty, to podnosi wyjątek std::invalid_argument. Złożoność O(logn).
         */
         void remove() {
-			if((*notes).empty())
+			if(notes->empty())
 				throw std::invalid_argument("Binder is empty!");
-			(*note_finder).remove((*(*notes).begin()).first);
+
+			check_copy();
+
+			(*note_finder).erase((*(*notes).begin()).first);
 			(*notes).pop_front();
 		}
         /*
@@ -88,11 +99,13 @@ namespace cxx {
         Złożoność O(logn).
         */
         void remove(K const &k) {
-			if ((*note_finder).contains(k))
+			if (!note_finder->contains(k))
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
+
+			check_copy();
 			
-			(*notes).remove((*note_finder)[k]);
-			(*note_finder).remove(k);
+			(*notes).erase((*note_finder)[k]);
+			(*note_finder).erase(k);
 		}
         /*
         Jednoparametrowe metody read zwracają referencję do notatki, oznaczonej podaną zakładką.
@@ -102,13 +115,13 @@ namespace cxx {
         Złożoność O(logn).
         */
         V & read(K const &k) {
-			if ((*note_finder).contains(k))
+			if (!note_finder->contains(k))
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
 			return (*(*note_finder)[k]).second; // TODO: doest this return reference?
 		}
         V const & read(K const &k) const {
-			if ((*note_finder).contains(k))
+			if (!note_finder->contains(k))
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
 			return (*(*note_finder)[k]).second; // TODO: doest this return reference?
@@ -117,13 +130,15 @@ namespace cxx {
         Metoda size zwraca liczbę notatek w skoroszycie. Złożoność O(1).
         */
         size_t size() const {
-			return (*notes).size(); // TODO: powinno działać w O(1) w c++ 20. 
+			return notes->size(); // TODO: powinno działać w O(1) w c++ 20. 
 		}
         /*
     	Metoda clear opróżnia skoroszyt (przygotowując go na następny semestr), 
         czyli usuwa z niego wszystkie notatki. Złożoność O(n).
         */
         void clear() {
+			check_copy();
+
 			notes = std::make_shared<list>();
 			note_finder = std::make_shared<finder>();
 		}
@@ -167,23 +182,23 @@ namespace cxx {
 
        */
     private:
-		using list = std::list<std::pair<K, V>>>;
-		using finder = std::map<K, list::iterator>; 
+		using list = std::list<std::pair<K, V>>;
+		using finder = std::map<K, typename list::iterator>; 
 		using shared_list = std::shared_ptr<list>; 
-		using shared_finder = std::shared_ptr<std::map<K, list::iterator>>; // TODO: każdy klucz jest trzymany w 2 miejscach!!! zmień to!
+		using shared_finder = std::shared_ptr<finder>; // TODO: każdy klucz jest trzymany w 2 miejscach!!! zmień to!
 
 		shared_list notes;
 		shared_finder note_finder;
 
 		void check_copy() {
-			if((*notes).unique())
+			if(notes.unique())
 				return;
 			
 			notes = std::make_shared<list>(*notes);
 
-			note_finder = std::make_shared<finder>(*finder);
-			for (list::iterator note = (*notes).begin(); note != (*notes).end(); ++note)
-				finder[(*note).first] = note;
+			note_finder = std::make_shared<finder>(*note_finder);
+			for (typename list::iterator note = (*notes).begin(); note != (*notes).end(); ++note)
+				(*note_finder)[(*note).first] = note;
 		}
     };
 }
