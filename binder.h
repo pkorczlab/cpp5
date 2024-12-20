@@ -172,9 +172,10 @@ namespace cxx {
         implementacji skoroszytów spełniającej wszystkie wymienione cechy.
         */
 
+	using list_it = typename std::list<std::pair<K, V>>::const_iterator;
 	class const_iterator {
 	public:
-            const_iterator(typename std::list<std::pair<K, V>>::const_iterator other_it) noexcept : it(other_it) {}
+            const_iterator(list_it other_it) noexcept : it(other_it) {}
 
             const V &operator*() const noexcept { return it->second; }
             const V *operator->() const noexcept { return &(it->second); }
@@ -194,7 +195,7 @@ namespace cxx {
             bool operator!=(const const_iterator &other) const noexcept { return it != other.it; }
 
         private:
-            typename std::list<std::pair<K, V>>::const_iterator it;
+            list_it it;
         };
 
         const_iterator cbegin() const noexcept {
