@@ -172,9 +172,9 @@ namespace cxx {
         implementacji skoroszytów spełniającej wszystkie wymienione cechy.
         */
 
-	using list_it = typename std::list<std::pair<K, V>>::const_iterator;
-	class const_iterator {
-	public:
+        using list_it = typename std::list<std::pair<K, V>>::const_iterator;
+        class const_iterator {
+        public:
             const_iterator(list_it other_it) noexcept : it(other_it) {}
 
             const V &operator*() const noexcept { return it->second; }
@@ -194,17 +194,17 @@ namespace cxx {
             bool operator==(const const_iterator &other) const noexcept { return it == other.it; }
             bool operator!=(const const_iterator &other) const noexcept { return it != other.it; }
 
-    private:
-        list_it it;
-    };
+        private:
+            list_it it;
+        };
 
-    const_iterator cbegin() const noexcept {
-        return const_iterator(notes->cbegin());
-    }
+        const_iterator cbegin() const noexcept {
+            return const_iterator(notes->cbegin());
+        }
 
-    const_iterator cend() const noexcept {
-        return const_iterator(notes->cend());
-    }
+        const_iterator cend() const noexcept {
+            return const_iterator(notes->cend());
+        }
 
        	/*
         Tam gdzie jest to możliwe i uzasadnione, należy opatrzyć metody kwalifikatorami const i noexcept.
