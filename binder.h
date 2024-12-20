@@ -173,8 +173,8 @@ namespace cxx {
         */
 
 	class const_iterator {
-        public:
-            const_iterator(typename std::list<std::pair<K, V>>::const_iterator it) noexcept : it(it) {}
+	public:
+            const_iterator(typename std::list<std::pair<K, V>>::const_iterator other_it) noexcept : it(other_it) {}
 
             const V &operator*() const noexcept { return it->second; }
             const V *operator->() const noexcept { return &(it->second); }
