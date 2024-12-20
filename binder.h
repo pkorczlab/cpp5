@@ -194,17 +194,17 @@ namespace cxx {
             bool operator==(const const_iterator &other) const noexcept { return it == other.it; }
             bool operator!=(const const_iterator &other) const noexcept { return it != other.it; }
 
-        private:
-            list_it it;
-        };
+    private:
+        list_it it;
+    };
 
-        const_iterator cbegin() const noexcept {
-            return const_iterator(notes->cbegin());
-        }
+    const_iterator cbegin() const noexcept {
+        return const_iterator(notes->cbegin());
+    }
 
-        const_iterator cend() const noexcept {
-            return const_iterator(notes->cend());
-        }
+    const_iterator cend() const noexcept {
+        return const_iterator(notes->cend());
+    }
 
        	/*
         Tam gdzie jest to możliwe i uzasadnione, należy opatrzyć metody kwalifikatorami const i noexcept.
