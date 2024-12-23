@@ -59,8 +59,11 @@ namespace cxx {
 
 			check_copy();
 
-			notes->push_front({k, v});
-			(*note_finder)[k] = notes->begin();
+            note_finder->insert({k, notes->end()});
+            auto map_it = note_finder->find(k);
+
+            notes->push_front({&map_it->first, v});
+            map_it->second = notes->begin();
 		}
         /*
         Metoda insert_after pozwala umieścić notatkę z podaną zakładką k bezpośrednio 
@@ -76,9 +79,12 @@ namespace cxx {
 				throw std::invalid_argument("Binder already has a note with key k.");
 
 			check_copy();
-			
-			auto it = (*note_finder)[prev_k];
-			(*note_finder)[k] = notes->insert(++it, {k, v});
+
+            auto it_prev = (*note_finder)[prev_k];
+            note_finder->insert({k, notes->end()});
+            auto map_it = note_finder->find(k);
+
+            map_it->second = notes->insert(++it_prev, {&map_it->first, v});
 		}
         /*
         Bezparametrowa metoda remove usuwa pierwszą notatkę ze skoroszytu. 
@@ -90,8 +96,9 @@ namespace cxx {
 
 			check_copy();
 
-			note_finder->erase(notes->begin()->first);
-			notes->pop_front();
+            auto it = notes->begin();
+            note_finder->erase(*it->first);
+            notes->pop_front();
 		}
         /*
         Jednoparametrowa metoda remove usuwa ze skoroszytu notatkę z podaną zakładką. 
@@ -103,9 +110,10 @@ namespace cxx {
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
 			check_copy();
-			
-			notes->erase((*note_finder)[k]);
-			note_finder->erase(k);
+
+            auto it = (*note_finder)[k];
+            note_finder->erase(k);
+            notes->erase(it);
 		}
         /*
         Jednoparametrowe metody read zwracają referencję do notatki, oznaczonej podaną zakładką.
@@ -172,7 +180,7 @@ namespace cxx {
         implementacji skoroszytów spełniającej wszystkie wymienione cechy.
         */
 
-        using list_it = typename std::list<std::pair<K, V>>::const_iterator;
+        using list_it = typename std::list<std::pair<const K *, V>>::const_iterator;
         class const_iterator {
         public:
             const_iterator(list_it other_it) noexcept : it(other_it) {}
@@ -218,7 +226,7 @@ namespace cxx {
 
        */
     private:
-		using list = std::list<std::pair<K, V>>;
+        using list = std::list<std::pair<const K *, V>>;
 		using finder = std::map<K, typename list::iterator>; 
 		using shared_list = std::shared_ptr<list>; 
 		using shared_finder = std::shared_ptr<finder>; // TODO: każdy klucz jest trzymany w 2 miejscach!!! zmień to!
@@ -233,8 +241,8 @@ namespace cxx {
 			notes = std::make_shared<list>(*notes);
 
 			note_finder = std::make_shared<finder>(*note_finder);
-			for (auto note = notes->begin(); note != notes->end(); ++note)
-				(*note_finder)[(*note).first] = note;
+            for (auto note = notes->begin(); note != notes->end(); ++note)
+                (*note_finder)[*note->first] = note;
 		}
     };
 }
