@@ -58,12 +58,22 @@ namespace cxx {
 				throw std::invalid_argument("Binder already has a note with key k.");
 
 			check_copy();
-
+            try {
             note_finder->insert({k, notes->end()});
+            
+            }
+            catch (...) {
+                throw;
+            }
             auto map_it = note_finder->find(k);
-
-            notes->push_front({&map_it->first, v});
-            map_it->second = notes->begin();
+            try {
+                notes->push_front({&map_it->first, v});
+                map_it->second = notes->begin();
+            }
+            catch (...) {
+                note_finder->erase(k);
+                throw;
+            }
 		}
         /*
         Metoda insert_after pozwala umieścić notatkę z podaną zakładką k bezpośrednio 
@@ -79,12 +89,23 @@ namespace cxx {
 				throw std::invalid_argument("Binder already has a note with key k.");
 
 			check_copy();
-
+            
             auto it_prev = (*note_finder)[prev_k];
-            note_finder->insert({k, notes->end()});
-            auto map_it = note_finder->find(k);
+            try {
+                note_finder->insert({k, notes->end()});
+            }
+            catch (...) {
+                throw;
+            }
 
-            map_it->second = notes->insert(++it_prev, {&map_it->first, v});
+            auto map_it = note_finder->find(k);
+            
+            try {    
+                map_it->second = notes->insert(++it_prev, {&map_it->first, v});
+            }
+            catch (...) {
+                note_finder->erase(k);
+            }
 		}
         /*
         Bezparametrowa metoda remove usuwa pierwszą notatkę ze skoroszytu. 
@@ -95,7 +116,7 @@ namespace cxx {
 				throw std::invalid_argument("Binder is empty!");
 
 			check_copy();
-
+            
             auto it = notes->begin();
             note_finder->erase(*it->first);
             notes->pop_front();
@@ -126,15 +147,15 @@ namespace cxx {
 			if (!note_finder->contains(k))
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
-			check_copy(); // TODO: tutaj wsm moze byc niepotrzebne.
+			check_copy(); 
 
-			return (*note_finder)[k]->second; // TODO: doest this return reference?
+			return (*note_finder)[k]->second; 
 		}
         V const & read(K const &k) const {
 			if (!note_finder->contains(k))
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
-			return (*note_finder)[k]->second; // TODO: doest this return reference?
+			return (*note_finder)[k]->second; 
 		}
         /*
         Metoda size zwraca liczbę notatek w skoroszycie. Złożoność O(1).
@@ -148,12 +169,13 @@ namespace cxx {
         */
         void clear() {
 			check_copy();
-
-			notes = std::make_shared<list>();
-			note_finder = std::make_shared<finder>();
+            
+            auto new_notes = std::make_shared<list>();
+            auto new_note_finder = std::make_shared<finder>();
+            
+			std::swap(notes, new_notes);
+			std::swap(note_finder, note_finder);
 		}
-
-		// TODO: Wykaż się Korczu!
 
         /*
         Dodatkowo, aby umożliwić szybkie przeczytanie wszystkich notatek (na przykład w ramach powtarzania przed egzaminem), 
