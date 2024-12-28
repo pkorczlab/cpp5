@@ -7,6 +7,8 @@
 #include <stdexcept>
 
 
+// TODO: co jeśli insertuję klucz, który już jest na mapie? 
+
 namespace cxx {
 	/*
 	Założenia o K i V:
@@ -84,8 +86,8 @@ namespace cxx {
                 throw;
             }
             try {
-                auto map_it = note_finder->insert({k, notes->begin()});
-                notes->begin().frist = &(map_it->first); // TODO: zmien na shared_ptr
+                auto [map_it, _] = note_finder->insert({k, notes->begin()});
+                notes->begin()->first = &(map_it->first); // TODO: zmien na shared_ptr
             }
             catch (...) {
                 notes->pop_front();
@@ -117,8 +119,8 @@ namespace cxx {
                 throw;
             }
             try {
-                auto map_it = note_finder->insert({k, new_note});
-                new_note = &(map_it->first); // TODO: zmien na shared_ptr
+                auto [map_it, _] = note_finder->insert({k, new_note});
+                new_note->first = &(map_it->first); // TODO: zmien na shared_ptr
             }
             catch (...) {
                 notes->erase(new_note);
@@ -136,8 +138,8 @@ namespace cxx {
 
 			check_copy();
             
-            auto it = notes->begin();
-            note_finder->erase(*it->first);
+            auto note = notes->begin();    
+            note_finder->erase(*(note->first));
             notes->pop_front();
             edition = false;
 		}
@@ -151,10 +153,10 @@ namespace cxx {
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
 			check_copy();
-
-            auto it = (*note_finder)[k];
+            
+            auto note = (*note_finder)[k];
             note_finder->erase(k);
-            notes->erase(it);
+            notes->erase(note);
             edition = false;
 		}
         /*
@@ -183,7 +185,7 @@ namespace cxx {
         Metoda size zwraca liczbę notatek w skoroszycie. Złożoność O(1).
         */
         size_t size() const {
-			return notes->size(); // TODO: powinno działać w O(1) w c++ 20. 
+			return notes->size();
 		}
         /*
     	Metoda clear opróżnia skoroszyt (przygotowując go na następny semestr), 
