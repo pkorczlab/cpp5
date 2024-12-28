@@ -44,8 +44,8 @@ namespace cxx {
                 make_copy();
         }
         binder(binder &&that) {
-            notes = that.notes;
-            note_finder = that.note_finder;
+            std::swap(notes, that.notes); // TODO: to chyba powinno być inaczej, pls Korczu ogarnij
+            std::swap(note_finder, that.note_finder);
             edition = false;
         }
 
@@ -54,8 +54,12 @@ namespace cxx {
         Złożoność O(1) plus czas niszczenia nadpisywanego obiektu.
         */
         binder &operator=(binder that) {
-			notes = that.notes;
-			note_finder = that.note_finder;
+            auto new_notes = that.notes;
+            auto new_note_finder = that.note_finder;
+
+			std::swap(notes, new_notes);
+			std::swap(note_finder, new_note_finder);
+
             if (that.edition)
                 make_copy();
             edition = false;
@@ -72,22 +76,21 @@ namespace cxx {
 				throw std::invalid_argument("Binder already has a note with key k.");
 
 			check_copy();
+
             try {
-            note_finder->insert({k, notes->end()});
-            
+                notes->push_front({nullptr, v});
             }
             catch (...) {
                 throw;
             }
-            auto map_it = note_finder->find(k);
             try {
-                notes->push_front({&map_it->first, v});
-                map_it->second = notes->begin();
+                auto map_it = note_finder->insert({k, notes->begin()});
+                notes->begin().frist = &(map_it->first); // TODO: zmien na shared_ptr
             }
             catch (...) {
-                note_finder->erase(k);
+                notes->pop_front();
                 throw;
-            }
+            }    
             edition = false;
 		}
         /*
@@ -106,20 +109,20 @@ namespace cxx {
 			check_copy();
             
             auto it_prev = (*note_finder)[prev_k];
-            try {
-                note_finder->insert({k, notes->end()});
+            auto new_note = notes->begin();
+            try {    
+                new_note = notes->insert(++it_prev, {nullptr, v});
             }
             catch (...) {
                 throw;
             }
-
-            auto map_it = note_finder->find(k);
-            
-            try {    
-                map_it->second = notes->insert(++it_prev, {&map_it->first, v});
+            try {
+                auto map_it = note_finder->insert({k, new_note});
+                new_note = &(map_it->first); // TODO: zmien na shared_ptr
             }
             catch (...) {
-                note_finder->erase(k);
+                notes->erase(new_note);
+                throw;
             }
             edition = false;
 		}
