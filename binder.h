@@ -34,9 +34,20 @@ namespace cxx {
         binder() {
 			notes = std::make_shared<list>();
 			note_finder = std::make_shared<finder>();
+            edition = false;
 		}
-        binder(binder const &) = default;
-        binder(binder &&) = default;
+        binder(binder const &that) {
+            notes = that.notes;
+            note_finder = that.note_finder;
+            edition = false;
+            if (that.edition)
+                make_copy();
+        }
+        binder(binder &&that) {
+            notes = that.notes;
+            note_finder = that.note_finder;
+            edition = false;
+        }
 
         /*
         Operator przypisania, który przyjmuje argument przez wartość. 
@@ -45,6 +56,9 @@ namespace cxx {
         binder &operator=(binder that) {
 			notes = that.notes;
 			note_finder = that.note_finder;
+            if (that.edition)
+                make_copy();
+            edition = false;
 		}
         /*
         Metoda insert_front wstawia na początek skoroszytu notatkę z podaną zakładką. 
@@ -74,6 +88,7 @@ namespace cxx {
                 note_finder->erase(k);
                 throw;
             }
+            edition = false;
 		}
         /*
         Metoda insert_after pozwala umieścić notatkę z podaną zakładką k bezpośrednio 
@@ -106,6 +121,7 @@ namespace cxx {
             catch (...) {
                 note_finder->erase(k);
             }
+            edition = false;
 		}
         /*
         Bezparametrowa metoda remove usuwa pierwszą notatkę ze skoroszytu. 
@@ -120,6 +136,7 @@ namespace cxx {
             auto it = notes->begin();
             note_finder->erase(*it->first);
             notes->pop_front();
+            edition = false;
 		}
         /*
         Jednoparametrowa metoda remove usuwa ze skoroszytu notatkę z podaną zakładką. 
@@ -135,6 +152,7 @@ namespace cxx {
             auto it = (*note_finder)[k];
             note_finder->erase(k);
             notes->erase(it);
+            edition = false;
 		}
         /*
         Jednoparametrowe metody read zwracają referencję do notatki, oznaczonej podaną zakładką.
@@ -148,6 +166,7 @@ namespace cxx {
 				throw std::invalid_argument("Binder doesn't have a note with key k.");
 
 			check_copy(); 
+            edition = true;
 
 			return (*note_finder)[k]->second; 
 		}
@@ -173,6 +192,7 @@ namespace cxx {
             auto new_notes = std::make_shared<list>();
             auto new_note_finder = std::make_shared<finder>();
             
+            edition = false;
 			std::swap(notes, new_notes);
 			std::swap(note_finder, note_finder);
 		}
@@ -203,11 +223,11 @@ namespace cxx {
         */
 
         using list_it = typename std::list<std::pair<const K *, V>>::const_iterator;
-        class const_iterator {
+        class const_iterator { // TODO: ustaw odpowiednio edition jeśli to potrzebne!
         public:
-            const_iterator(list_it other_it) noexcept : it(other_it) {}
+            const_iterator(list_it that_it) noexcept : it(that_it) {}
 
-            const V &operator*() const noexcept { return it->second; }
+            const V &operator*() const noexcept { return it->second; } 
             const V *operator->() const noexcept { return &(it->second); }
 
             const_iterator &operator++() noexcept {
@@ -221,8 +241,8 @@ namespace cxx {
                 return temp;
             }
 
-            bool operator==(const const_iterator &other) const noexcept { return it == other.it; }
-            bool operator!=(const const_iterator &other) const noexcept { return it != other.it; }
+            bool operator==(const const_iterator &that) const noexcept { return it == that.it; }
+            bool operator!=(const const_iterator &that) const noexcept { return it != that.it; }
 
         private:
             list_it it;
@@ -255,17 +275,24 @@ namespace cxx {
 
 		shared_list notes;
 		shared_finder note_finder;
+        bool edition = false;
 
 		void check_copy() {
 			if(notes.unique())
 				return;
-			
-			notes = std::make_shared<list>(*notes);
-
-			note_finder = std::make_shared<finder>(*note_finder);
-            for (auto note = notes->begin(); note != notes->end(); ++note)
-                (*note_finder)[*note->first] = note;
+			make_copy();
 		}
+
+        void make_copy() {
+            auto new_notes = std::make_shared<list>(*notes);
+			auto new_note_finder = std::make_shared<finder>(*note_finder);
+
+            for (auto note = new_notes->begin(); note != new_notes->end(); ++note)
+                (*new_note_finder)[*note->first] = note;
+            
+            std::swap(notes, new_notes);
+            std::swap(note_finder, new_note_finder);
+        }
     };
 }
 
